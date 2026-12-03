@@ -10,12 +10,13 @@ import { runCli } from '../../src/cli.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const fixture = join(root, 'test/fixtures/local');
 
-async function run(args: string[]) {
+async function run(args: string[], supportsColor = false) {
   let stdout = '';
   let stderr = '';
   const code = await runCli(args, {
     stdout: (value) => { stdout += value; },
     stderr: (value) => { stderr += value; },
+    supportsColor,
   });
   return { code, stdout, stderr };
 }
@@ -53,13 +54,16 @@ describe('runCli edge paths', () => {
       '--include-external',
     ];
 
-    const terminal = await run([...common, '--no-color', '--verbose']);
+    const terminal = await run([...common, '--no-color', '--verbose'], true);
     assert.equal(terminal.code, 0, terminal.stderr);
     assert.match(terminal.stdout, /Agentic SEO Pro/);
     assert.doesNotMatch(terminal.stdout, /\u001B\[/);
 
     const autoColor = await run(['audit', fixture, '--checks', 'discovery/robots']);
     assert.doesNotMatch(autoColor.stdout, /\u001B\[/);
+
+    const colorCapable = await run(['audit', fixture, '--checks', 'discovery/robots'], true);
+    assert.match(colorCapable.stdout, /\u001B\[/);
 
     const markdown = await run([...common, '--format', 'markdown']);
     assert.equal(markdown.code, 0, markdown.stderr);
@@ -75,6 +79,12 @@ describe('runCli edge paths', () => {
     assert.equal(written.code, 0, written.stderr);
     assert.equal(written.stdout, '');
     assert.equal((JSON.parse(await readFile(destination, 'utf8')) as { schemaVersion: string }).schemaVersion, '1.0.0');
+
+    const terminalDestination = join(directory, 'report.txt');
+    const terminalWritten = await run([...common, '--output', terminalDestination], true);
+    assert.equal(terminalWritten.code, 0, terminalWritten.stderr);
+    assert.equal(terminalWritten.stdout, '');
+    assert.doesNotMatch(await readFile(terminalDestination, 'utf8'), /\u001B\[/);
   });
 
   it('applies fail-on and baseline regression policy', async () => {

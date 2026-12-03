@@ -9,6 +9,14 @@ Fast, reliable audits for AI-agent and search readiness.
 
 Agentic SEO Pro inventories a local documentation build or safely crawls a live site once, then runs 16 deterministic rules against the shared evidence. It explains every point, isolates rule failures, produces CI-ready reports, and never sends audited content to an AI service.
 
+[How it works](#how-it-works) · [For SEO specialists](#for-seo-specialists) · [For developers and engineers](#for-developers-and-engineers)
+
+## How it works
+
+1. **Collect evidence.** Give it a live URL or a local folder. For a live site, it fetches the starting page, discovers URLs from signals such as sitemaps and internal links, and crawls within the selected profile's limits. For a local audit, it reads supported files from the folder you provide.
+2. **Run the checks.** The 16 rules share the same evidence and evaluate signals such as crawler access, canonical URLs, page metadata, structured data, and agent discovery files. The score is the share of applicable points earned. Skipped rules are omitted from the score, and an execution error marks the audit incomplete.
+3. **Report what to fix.** Review findings with the affected URL or path, supporting evidence, and suggested remediation when available. Use Markdown for handoffs, JSON for automation, and SARIF for compatible code-scanning tools.
+
 ## Why this version is different
 
 - **One shared inventory:** rules reuse one acquisition pass; identical normalized request URLs are coalesced instead of being refetched by each rule.
@@ -45,28 +53,52 @@ npx @nomankhan247/agentic-seo-pro audit .
 
 ## Quick start
 
+After building from the checkout, run this included sample to see what a report looks like. The fixture includes findings you can practice reviewing.
+
 ```bash
-# Audit a local project or static build
-agentic-seo-pro audit ./docs
+node dist/cli.js audit test/fixtures/local --format markdown
+node dist/cli.js rules
+```
 
-# Crawl a live site
-agentic-seo-pro audit https://docs.example.com
+## For SEO specialists
 
-# Fast pull-request check
-agentic-seo-pro audit . --profile fast --threshold 80
+Run a live audit during a routine site review, before a migration, or after a release. From the tool checkout, replace `https://www.example.com/` with your site's public URL and save a report you can share. Live audits inspect the HTML delivered by the server. For content rendered in the browser, check it separately with a rendered-page tool.
 
-# Deep audit with a machine-readable report
-agentic-seo-pro audit https://docs.example.com --profile deep --format json --output report.json
+```bash
+node dist/cli.js audit https://www.example.com/ --profile standard \
+  --format markdown --output seo-audit.md
+```
 
-# SARIF for GitHub code scanning
-agentic-seo-pro audit . --format sarif --output agentic-seo.sarif
+1. Open `seo-audit.md` and check the audit status and coverage messages before interpreting the score.
+2. Start with verified findings that affect discovery or indexability on important pages. For a missing canonical, confirm the preferred URL, then hand off the affected page, the report's evidence, and the requested template fix.
+3. After deployment, rerun with the same starting URL, profile, and limits. Compare the reports to confirm whether the original finding is gone and check for new issues.
 
-# Scaffold missing readiness files without overwriting anything
-agentic-seo-pro init . --dry-run
-agentic-seo-pro init .
+Use the score to track audit readiness. Use search performance data to measure changes in visibility and traffic.
 
-# Inspect all built-in rules
-agentic-seo-pro rules
+## For developers and engineers
+
+Audit the HTML your site build produces to catch template and deployment issues before release. From the tool checkout, replace `../my-site/dist` with your generated site directory. This workflow compares a known-good build and a candidate build in the same directory.
+
+```bash
+# After building the known-good revision
+mkdir -p seo-reports
+node dist/cli.js audit ../my-site/dist --profile fast --format json \
+  --output seo-reports/baseline.json
+
+# After rebuilding the candidate into the same directory
+node dist/cli.js audit ../my-site/dist --profile fast --format json \
+  --baseline seo-reports/baseline.json --max-regression 2 \
+  --output seo-reports/current.json
+```
+
+- In CI, generate the baseline from the base revision, then build and audit the candidate on the same runner. Start each build with an empty output directory at the same resolved path. Local baselines store that absolute path. Both runs need the same profile and the same rule IDs and weights, and the baseline must be complete.
+- The example fails the CI step if the score drops by more than two percentage points. Save the JSON report as a build artifact so reviewers can inspect the findings alongside the [exit code](#ci-gates).
+- Use `--format sarif --output seo-reports/audit.sarif` to export for a compatible scanner. Configure the upload separately in your CI workflow.
+
+For a new project, preview which agent-readiness files the tool can scaffold with this command.
+
+```bash
+node dist/cli.js init ../my-site --dry-run
 ```
 
 ## Audit profiles
@@ -141,14 +173,10 @@ Explicit API or CLI values override project configuration at the nested field le
 
 ```bash
 # Fail below 85
-agentic-seo-pro audit . --format json --threshold 85
+node dist/cli.js audit ../my-site/dist --format json --threshold 85
 
 # Fail on warning or error findings
-agentic-seo-pro audit . --fail-on warning
-
-# Allow legacy debt but stop regressions
-agentic-seo-pro audit . --format json --output current.json
-agentic-seo-pro audit . --baseline baseline.json --max-regression 2
+node dist/cli.js audit ../my-site/dist --fail-on warning
 ```
 
 Exit codes are stable:

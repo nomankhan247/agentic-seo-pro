@@ -10,8 +10,8 @@ Primary users are developers, technical SEO teams, and documentation owners. Suc
 
 - Node.js 22+ ESM. Node 22, 24, and 26 are supported LTS lines as of December 2026.
 - Strict TypeScript compiled with `tsc`.
-- Node's test runner plus `tsx` and `c8`.
-- Small runtime dependency set: HTML parsing, CLI parsing, configuration validation, glob matching, terminal color, and token counting only.
+- Node's test runner plus `tsx` and built-in coverage.
+- Focused runtime dependencies for HTML/YAML parsing, CLI and configuration validation, bounded HTTP transport, glob matching, terminal color, and token counting.
 - GitHub Actions for validation, package smoke tests, CodeQL, and dependency review.
 
 ## Commands
@@ -81,27 +81,27 @@ Use named exports, explicit result types, stable rule IDs, small pure functions,
 ### Core rules
 
 1. robots.txt validity and AI-crawler policy
-2. sitemap discovery, schema, and URL validity
-3. llms.txt v2.1 structure and linked-target validation
+2. sitemap discovery, protocol structure, and absolute URL validity
+3. llms.txt v2.1 structure and Markdown link syntax
 4. AGENTS.md / CLAUDE.md project guidance
 5. HTTP status and redirect health
-6. canonical and indexability consistency
+6. canonical presence/self-reference and robots indexability
 7. broken internal links
 8. heading and landmark structure
 9. useful-content ratio / HTML noise
-10. Markdown alternatives and `Link` relations
-11. token budgets by page type
-12. title, description, language, and freshness signals
-13. structured data parseability
+10. matching Markdown alternatives discovered as files or page links
+11. a default per-page token budget
+12. HTML title, description, and document language
+13. Schema.org JSON-LD parseability and minimum identity fields
 14. OpenAPI / skill capability discovery
 15. permission and rate-limit signaling
-16. duplicate and thin content detection
+16. exact normalized-text duplicate and thin content detection
 
 ### Reliability and speed
 
 - Build one shared inventory; rules do not independently recrawl or reread targets.
 - Default HTTP concurrency 8 globally and 4 per host.
-- Per-request timeout, overall deadline, redirect cap, response-size cap, retry budget, `Retry-After` support, request coalescing, and abort propagation.
+- Per-request timeout, overall deadline, redirect cap, per-response and aggregate retained-byte caps, retry budget, `Retry-After` support, identical-request coalescing, and abort propagation.
 - Retry only transient network errors plus HTTP 408, 429, and selected 5xx responses.
 - Stable report ordering regardless of task completion order.
 - `pass`, `fail`, `skip`, and `error` are distinct; skipped rules are excluded from the score.
@@ -121,9 +121,9 @@ Use named exports, explicit result types, stable rule IDs, small pure functions,
 - Unit test every score boundary, parser, normalizer, rule, and reporter.
 - Integration test local filesystem limits and HTTP 200/404/408/429/5xx, redirects, retry, timeout, compression, truncation, cancellation, and private-address protection.
 - End-to-end test CLI help, JSON cleanliness, exit codes, baseline behavior, server cleanup, and packed tarball execution.
-- Golden-test normalized JSON and SARIF for schema/order stability.
+- Round-trip and structural reporter tests cover JSON and SARIF schema fields, ordering, severity, escaping, and locations.
 - Coverage gates: 90% lines/statements/functions and 85% branches.
-- Benchmark 100 and 1,000-page inventories; the 1,000-page local audit target is <=2 seconds and <=256 MiB RSS on a modern fixed runner.
+- Benchmark 100 and 1,000-page full audits from the built package; the 1,000-page local target is <=2 seconds and <=256 MiB peak RSS on the benchmark worker.
 
 ## Boundaries
 
@@ -135,7 +135,7 @@ Use named exports, explicit result types, stable rule IDs, small pure functions,
 
 - Local and HTTP audits complete through the public API and CLI.
 - At least 16 rules across discovery, crawlability, content, capability, and trust categories.
-- A shared inventory proves each local file or URL is read/fetched at most once per audit unless a documented retry occurs.
+- A shared inventory reads each selected local file once and coalesces each identical normalized request URL unless a documented retry occurs. Distinct redirecting URLs may converge on the same final URL.
 - Concurrency never changes normalized report ordering.
 - HTTP failure-path tests prove bounded retries, timeouts, cancellation, response limits, and SSRF protection.
 - JSON, Markdown, and SARIF reporters validate in tests.
@@ -149,4 +149,3 @@ Use named exports, explicit result types, stable rule IDs, small pure functions,
 - Visibility: public.
 - License: MIT.
 - Browser rendering and LLM-based scoring are deferred to keep v0.1 fast, deterministic, private, and free.
-

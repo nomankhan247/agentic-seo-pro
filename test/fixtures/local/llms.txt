@@ -1,0 +1,6 @@
+# Fixture Documentation
+
+> Concise agent-facing map of this fixture.
+
+## Guides
+- [Guide](/docs/guide.md): Detailed setup guide

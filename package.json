@@ -17,6 +17,7 @@
   "files": [
     "dist/",
     "README.md",
+    "SECURITY.md",
     "LICENSE"
   ],
   "scripts": {
@@ -30,7 +31,7 @@
     "test:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=85 --test-coverage-functions=90 --test-coverage-include=src/**/*.ts test/unit/*.test.ts test/integration/*.test.ts test/e2e/*.test.ts",
     "test:pack": "node scripts/pack-smoke.mjs",
     "test:all": "npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run test:pack",
-    "bench": "node --import tsx scripts/benchmark.ts",
+    "bench": "npm run build --silent && node scripts/benchmark.mjs",
     "dev": "tsx src/cli.ts",
     "prepack": "npm run build"
   },
@@ -66,6 +67,8 @@
     "minimatch": "^11.0.10",
     "picocolors": "^1.1.1",
     "robots-parser": "^3.1.2",
+    "saxes": "^6.0.0",
+    "undici": "^7.30.3",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

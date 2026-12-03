@@ -8,6 +8,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { fileURLToPath } from 'node:url';
 
 import { Command, CommanderError, InvalidArgumentError, Option } from 'commander';
+import colors from 'picocolors';
 
 import { compareBaseline } from './baseline.js';
 import {
@@ -29,11 +30,13 @@ type OutputFormat = 'terminal' | 'json' | 'markdown' | 'sarif';
 export interface CliIo {
   stdout: (value: string) => void;
   stderr: (value: string) => void;
+  supportsColor?: boolean;
 }
 
 const processIo: CliIo = {
   stdout: (value) => process.stdout.write(value),
   stderr: (value) => process.stderr.write(value),
+  supportsColor: process.stdout.isTTY && colors.isColorSupported,
 };
 
 const MAX_BASELINE_BYTES = 16 * 1024 * 1024;
@@ -106,12 +109,14 @@ function cliConfig(options: AuditCliOptions): AuditConfigInput {
   };
 }
 
-function renderReport(report: AuditReport, format: OutputFormat, options: AuditCliOptions): string {
+function renderReport(report: AuditReport, format: OutputFormat, options: AuditCliOptions, io: CliIo): string {
   if (format === 'json') return formatJson(report);
   if (format === 'markdown') return formatMarkdown(report);
   if (format === 'sarif') return formatSarif(report);
   return formatTerminal(report, {
-    ...(options.color === false ? { color: false } : {}),
+    color: options.color === false || options.output !== undefined
+      ? false
+      : (io.supportsColor ?? false),
     verbose: options.verbose ?? false,
   });
 }
@@ -307,7 +312,7 @@ export async function runCli(argv: readonly string[], io: CliIo = processIo): Pr
     }
     const report = await audit(target, cliConfig(rawOptions));
     const baseline = rawOptions.baseline ? await readBaseline(rawOptions.baseline) : undefined;
-    const output = renderReport(report, rawOptions.format, rawOptions);
+    const output = renderReport(report, rawOptions.format, rawOptions, io);
     let policyFailed = false;
     if (!report.incomplete) {
       policyFailed = rawOptions.threshold !== undefined && report.percentage < rawOptions.threshold;
